@@ -125,4 +125,9 @@ public static class TextModule
             Console.WriteLine($"[{res.Probability:F2}] {(res.PredictedLabel ? "CLASS=1" : "CLASS=0")}  :: {t}");
         }
     }
+
+    public static void PrintDesc(string name, (double Min, double Max, double Mean, double Std, double Median, double IQR, double Q10, double Q90) d)
+    {
+        Console.WriteLine($"{name}: min={d.Min}, max={d.Max}, średnia={d.Mean}, odchylenie std={d.Std}, mediana={d.Median}, IQR={d.IQR}, kwantyl(0.1)={d.Q10}, kwantyl(0.9)={d.Q90}");
+    }
 }
