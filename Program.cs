@@ -2,6 +2,10 @@
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
 
+string projectRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", ".."));
+string dataDir = Path.Combine(projectRoot, "assets");
+Directory.CreateDirectory(Path.Combine(projectRoot, "out"));
+
 while (true)
 {
     Console.ForegroundColor = ConsoleColor.Red;
@@ -33,7 +37,7 @@ while (true)
     {
         case "1":
             {
-                string csv = "data/numeric.csv";
+                string csv = Path.Combine(dataDir, "numeric.csv");
                 var rows = NumericModule.LoadCsv(csv);
                 var report = NumericModule.CleanAndImpute(rows, (0, 1000), (0, 1000), NumericModule.ImputeMode.Mean);
               
@@ -64,22 +68,22 @@ while (true)
 
 
 
-                Directory.CreateDirectory("out/1");
-                Visualizer.Histogram("Histogram F1", f1, "out/1/hist_f1.png", bins: 5);
-                Visualizer.Histogram("Histogram F2", f2, "out/1/hist_f2.png", bins: 5);
-                Visualizer.Histogram("Histogram F3", f3, "out/1/hist_f3.png", bins: 5);
-                Visualizer.BoxPlot("Boxplot F1/F2/F3", new[] { f1, f2, f3 }, new[] { "F1", "F2", "F3" }, "out/1/box_num.png");
-                Visualizer.ScatterWithRegression("F1 vs Label", f1, lab, (a1, b1), "out/1/scatter_reg.png");
-                Visualizer.ClassCounts("Liczebność klas (Label)", new[] { ("0", rows.Count(r => r.Label == 0)), ("1", rows.Count(r => r.Label != 0)) }, "out/1/classes_num.png");
+                Directory.CreateDirectory(Path.Combine(projectRoot, "out", "1"));
+                Visualizer.Histogram("Histogram F1", f1, projectRoot + "/out/1/hist_f1.png", bins: 5);
+                Visualizer.Histogram("Histogram F2", f2, projectRoot + "/out/1/hist_f2.png", bins: 5);
+                Visualizer.Histogram("Histogram F3", f3, projectRoot + "/out/1/hist_f3.png", bins: 5);
+                Visualizer.BoxPlot("Boxplot F1/F2/F3", new[] { f1, f2, f3 }, new[] { "F1", "F2", "F3" }, projectRoot + "/out/1/box_num.png");
+                Visualizer.ScatterWithRegression("F1 vs Label", f1, lab, (a1, b1), projectRoot + "/out/1/scatter_reg.png");
+                Visualizer.ClassCounts("Liczebność klas (Label)", new[] { ("0", rows.Count(r => r.Label == 0)), ("1", rows.Count(r => r.Label != 0)) }, projectRoot + "/out/1/classes_num.png");
                 Console.WriteLine("==================================================================");
                 Console.ForegroundColor = ConsoleColor.DarkMagenta;
         
-                Console.WriteLine("Wykresy zapisane w folderze out/1");
+                Console.WriteLine("Wykresy zapisane w folderze " + projectRoot + "/out/1");
                 break;
             }
         case "2":
             {
-                string csv = "data/text.csv";
+                string csv = Path.Combine(dataDir, "text.csv");
                 var rows = TextModule.LoadCsv(csv);
                 var (tot, imp, labB) = TextModule.ComputeWordStats(rows);
                 var descTot = Stats.Describe(tot);
@@ -92,20 +96,21 @@ while (true)
                 var (a, b) = Stats.SimpleLinearRegression(imp, labels01);
                 Console.WriteLine($"Regresja: class≈{a:F4}* liczba_istotnych_słów + {b:F4}");
 
-                Directory.CreateDirectory("out/2");
-                Visualizer.Histogram("Histogram #słowa", tot, "out/2/hist_words.png");
-                Visualizer.Histogram("Histogram #ważne słowa", imp, "out/2/hist_words_important.png");
-                Visualizer.BoxPlot("Boxplot wszystkie/ważne", new[] { tot, imp }, new[] { "total", "important" }, "out/2/box_words.png");
-                Visualizer.ScatterWithRegression("#ważne vs klasa", imp, labels01, (a, b), "out/2/scatter_text.png");
+                Directory.CreateDirectory(Path.Combine(projectRoot, "out", "2"));
+                Visualizer.Histogram("Histogram #słowa", tot, projectRoot + "/out/2/hist_words.png");
+                Visualizer.Histogram("Histogram #ważne słowa", imp, projectRoot + "/out/2/hist_words_important.png");
+                Visualizer.BoxPlot("Boxplot wszystkie/ważne", new[] { tot, imp }, new[] { "total", "important" }, projectRoot + "/out/2/box_words.png");
+                Visualizer.ScatterWithRegression("#ważne vs klasa", imp, labels01, (a, b), projectRoot + "/out/2/scatter_text.png");
                 var classBars = new[] { ("0", labels01.Count(x => x == 0)), ("1", labels01.Count(x => x == 1)) };
-                Visualizer.ClassCounts("Liczebność klas (tekst)", classBars, "out/2/classes_text.png");
+                Visualizer.ClassCounts("Liczebność klas (tekst)", classBars, projectRoot + "/out/2/classes_text.png");
 
                 break;
             }
         case "3":
             {
-                string root = "data/images"; // struktura: root/<class>/*.jpg
-                Directory.CreateDirectory("out/3");
+                string root = Path.Combine(dataDir, "images");
+                Directory.CreateDirectory(Path.Combine(projectRoot, "out", "3"));
+
 
                 // 1) Wczytanie + czyszczenie z raportem
                 var items = ImageModule.LoadFromFolders(root);
@@ -118,25 +123,25 @@ while (true)
                 foreach (var (cls, count) in before)
                     Console.WriteLine($" - {cls}: {count}");
 
-                Visualizer.ClassCounts("Obrazy – liczebność (przed)", before.Select(b => (b.cls, b.count)).ToArray(), "out/3/img_counts_before.png");
+                Visualizer.ClassCounts("Obrazy – liczebność (przed)", before.Select(b => (b.cls, b.count)).ToArray(), projectRoot + "/out/3/img_counts_before.png");
 
                 // 3) Przykłady: oryginał | augmentacja (po 2 na klasę)
-                ImageModule.SaveExamplePairs("out/3/examples_before", cleaned, perClass: 2);
+                ImageModule.SaveExamplePairs(projectRoot + "/out/3/examples_before", cleaned, perClass: 2);
 
                 // 4) Augmentacja do nowego katalogu
                 ImageModule.AugmentTo("data/images_aug", cleaned, timesPerImage: 2);
 
                 // 5) Liczebność po augmentacji + wykres
-                var afterItems = ImageModule.LoadFromFolders("data/images_aug");
+                var afterItems = ImageModule.LoadFromFolders(dataDir + "/images_aug");
                 var after = ImageModule.CountPerClass(afterItems);
                 Console.WriteLine($"[Po augmentacji] Łącznie obrazów: {afterItems.Count}");
                 foreach (var (cls, count) in after)
                     Console.WriteLine($" - {cls}: {count}");
 
-                Visualizer.ClassCounts("Obrazy – liczebność (po augmentacji)", after.Select(b => (b.cls, b.count)).ToArray(), "out/3/img_counts_after.png");
+                Visualizer.ClassCounts("Obrazy – liczebność (po augmentacji)", after.Select(b => (b.cls, b.count)).ToArray(), projectRoot + "/out/3/img_counts_after.png");
 
-                Console.WriteLine("Zapisano przykłady (oryginał | augmentacja): out/3/examples_before/");
-                Console.WriteLine("Wykresy zapisane w: out/3/");
+                Console.WriteLine("Zapisano przykłady (oryginał | augmentacja): " + projectRoot +  "out/3/examples_before/");
+                Console.WriteLine("Wykresy zapisane w: " + projectRoot + "out/3");
                 break;
             }
         case "0": return;
