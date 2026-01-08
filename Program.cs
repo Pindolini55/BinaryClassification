@@ -1,6 +1,7 @@
 ﻿using BinaryClassification.Modules;
 
 Console.OutputEncoding = System.Text.Encoding.UTF8;
+String filePath = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "Files"));
 
 while (true)
 {
@@ -33,7 +34,7 @@ while (true)
     {
         case "1":
             {
-                string csv = "data/numeric.csv";
+                string csv = Path.Combine(filePath, "numeric.csv");
                 var rows = NumericModule.LoadCsv(csv);
                 var report = NumericModule.CleanAndImpute(rows, (0, 1000), (0, 1000), NumericModule.ImputeMode.Mean);
               
@@ -79,7 +80,7 @@ while (true)
             }
         case "2":
             {
-                string csv = "data/text.csv";
+                string csv = Path.Combine(filePath, "text.csv");
                 var rows = TextModule.LoadCsv(csv);
                 var (tot, imp, labB) = TextModule.ComputeWordStats(rows);
                 var descTot = Stats.Describe(tot);
@@ -104,10 +105,10 @@ while (true)
             }
         case "3":
             {
-                string root = "data/images"; // struktura: root/<class>/*.jpg
                 Directory.CreateDirectory("out/3");
 
                 // 1) Wczytanie + czyszczenie z raportem
+                string root = Path.Combine(filePath, "images");
                 var items = ImageModule.LoadFromFolders(root);
                 var (cleaned, removed) = ImageModule.CleanWithReport(items);
                 Console.WriteLine($"[Czyszczenie] Usunięto uszkodzone/nieczytelne pliki: {removed}");
@@ -127,7 +128,9 @@ while (true)
                 ImageModule.AugmentTo("data/images_aug", cleaned, timesPerImage: 2);
 
                 // 5) Liczebność po augmentacji + wykres
-                var afterItems = ImageModule.LoadFromFolders("data/images_aug");
+
+                string rootAug = Path.Combine(filePath, "images_aug");
+                var afterItems = ImageModule.LoadFromFolders(rootAug);
                 var after = ImageModule.CountPerClass(afterItems);
                 Console.WriteLine($"[Po augmentacji] Łącznie obrazów: {afterItems.Count}");
                 foreach (var (cls, count) in after)
